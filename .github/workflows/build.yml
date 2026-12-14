@@ -1,0 +1,32 @@
+name: Build APK
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+      - name: Create project
+        run: |
+          flutter create --platforms=android jarvis_app
+          cp main.dart jarvis_app/lib/main.dart
+          rm -f jarvis_app/test/widget_test.dart
+          cd jarvis_app
+          flutter pub add http flutter_secure_storage
+          M=android/app/src/main/AndroidManifest.xml
+          sed -i 's|<application|<uses-permission android:name="android.permission.INTERNET"/>\n    <application android:usesCleartextTraffic="true"|' $M
+      - name: Build
+        run: cd jarvis_app && flutter build apk --release
+      - uses: actions/upload-artifact@v4
+        with:
+          name: jarvis-apk
+          path: jarvis_app/build/app/outputs/flutter-apk/app-release.apk
